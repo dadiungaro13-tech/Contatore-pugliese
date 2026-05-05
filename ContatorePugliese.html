@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Contatore di soldi Pugliese</title>
+<style>
+  :root {
+    --purple:       #6B3FA0;
+    --purple-pale:  #F3EDFF;
+    --purple-dark:  #421F6D;
+    --green:        #2ECC8C;
+    --green-pale:   #D4FAE8;
+    --green-dark:   #14684A;
+    --red:          #E8476A;
+    --red-pale:     #FFE4EA;
+    --red-dark:     #AD1E3D;
+    --orange:       #FA9410;
+    --orange-pale:  #FFF0D6;
+    --orange-dark:  #7A4800;
+    --yellow-pale:  #FFFAD4;
+    --yellow-dark:  #7A5A00;
+    --crimson:      #FF1744;
+    --crimson-pale: #FFF0F0;
+    --crimson-mid:  #FF4569;
+    --crimson-dark: #D50000;
+    --white:        #FFFFFF;
+    --bg:           #F6F5FA;
+    --text:         #1A1A2E;
+    --muted:        #8888A8;
+    --border:       #E3DFF0;
+    --shadow:       rgba(107,63,160,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+
+  /* ── LANDING ── */
+  #landing {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: white; position: relative; overflow: hidden; padding: 40px 28px;
+  }
+  #landing::before { content:''; position:absolute; width:320px; height:320px; border-radius:50%; background:var(--purple); opacity:0.07; top:-80px; right:-80px; }
+  #landing::after  { content:''; position:absolute; width:200px; height:200px; border-radius:50%; background:var(--green);  opacity:0.06; bottom:-50px; left:-50px; }
+  .landing-inner { text-align:center; position:relative; z-index:1; max-width:400px; }
+  .landing-title { font-size:2rem; font-weight:900; color:var(--purple); line-height:1.15; margin-bottom:14px; }
+  .landing-sub   { color:var(--muted); font-size:1rem; margin-bottom:28px; }
+  .landing-pills { display:flex; justify-content:center; gap:10px; margin-bottom:36px; flex-wrap:wrap; }
+  .pill { padding:5px 14px; border-radius:20px; font-size:0.78rem; font-weight:700; }
+  .pill-g { background:var(--green-pale);   color:var(--green-dark); }
+  .pill-r { background:var(--red-pale);     color:var(--red-dark); }
+  .pill-o { background:var(--orange-pale);  color:var(--orange-dark); }
+  .pill-c { background:var(--crimson-pale); color:var(--crimson-dark); }
+  .btn-start {
+    background:var(--purple); color:white; border:none;
+    padding:16px 52px; border-radius:50px; font-size:1.1rem; font-weight:700;
+    cursor:pointer; box-shadow:0 8px 28px rgba(107,63,160,0.30);
+    transition:transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-start:active { transform:scale(0.96); }
+
+  /* ── APP ── */
+  #app { display:none; min-height:100vh; }
+
+  /* Header */
+  .hdr {
+    position:sticky; top:0; z-index:100;
+    background:white; border-bottom:1px solid var(--border);
+    padding:10px 14px; display:flex; align-items:center; gap:8px;
+    box-shadow:0 2px 10px var(--shadow);
+  }
+  .hdr-title { font-size:0.85rem; font-weight:800; color:var(--purple); flex:1; line-height:1.2; }
+  .hdr-date  { font-size:0.72rem; color:var(--muted); white-space:nowrap; }
+  .hdr-btn   { border:none; border-radius:10px; padding:7px 12px; font-size:0.8rem; font-weight:700; cursor:pointer; transition:opacity 0.15s; }
+  .hdr-btn:active { opacity:0.7; }
+  .btn-menu { background:var(--purple-pale); color:var(--purple); font-size:1rem; }
+  .btn-exit { background:var(--red-pale); color:var(--red-dark); }
+
+  /* Body */
+  .body { padding:14px 12px; display:flex; flex-direction:column; gap:14px; }
+
+  /* Card */
+  .card { background:white; border-radius:18px; padding:16px; box-shadow:0 3px 16px var(--shadow); border:1px solid var(--border); }
+  .card-title { font-size:1rem; font-weight:800; color:var(--text); margin-bottom:4px; }
+  .card-sub   { font-size:0.75rem; margin-bottom:8px; }
+  .card-total { font-size:1.5rem; font-weight:900; margin-bottom:6px; }
+
+  /* Percentuale incremento */
+  .pct-row { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .pct-badge {
+    font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:20px;
+    display:flex; align-items:center; gap:3px;
+  }
+  .pct-up   { background:#D4FAE8; color:#14684A; }
+  .pct-down { background:#FFE4EA; color:#AD1E3D; }
+  .pct-neu  { background:#F3EDFF; color:#421F6D; }
+
+  /* Switch Oggi/Mese */
+  .switch-row { display:flex; gap:8px; margin-bottom:8px; }
+  .sw-btn { padding:5px 16px; border-radius:10px; border:none; font-size:0.78rem; font-weight:700; cursor:pointer; transition:all 0.18s; }
+  .sw-btn.active  { color:white; }
+  .sw-btn.inactive { background:var(--border); color:var(--muted); }
+
+  /* Chart */
+  .chart-wrap { overflow-x:auto; overflow-y:hidden; border-radius:12px; background:var(--bg); -webkit-overflow-scrolling:touch; scrollbar-width:thin; margin-bottom:12px; }
+  .chart-wrap::-webkit-scrollbar { height:5px; }
+  .chart-wrap::-webkit-scrollbar-track { background:var(--bg); }
+  .chart-wrap::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+  canvas { display:block; }
+
+  /* Input */
+  .input-row { display:flex; gap:8px; margin-bottom:12px; }
+  .input-row input { border:1.5px solid var(--border); border-radius:12px; padding:10px 12px; font-size:0.9rem; color:var(--text); background:var(--purple-pale); outline:none; transition:border-color 0.2s; }
+  .input-row input:focus { border-color:var(--purple); }
+  .input-row input.shake { border-color:var(--red); animation:shake 0.3s; }
+  .inp-label { flex:1; }
+  .inp-val   { width:90px; }
+  .btn-add { border:none; border-radius:12px; padding:10px 16px; font-size:1.3rem; font-weight:700; color:white; cursor:pointer; transition:transform 0.1s; }
+  .btn-add:active { transform:scale(0.93); }
+
+  /* Entry list */
+  .entry-list { display:flex; flex-direction:column; gap:6px; }
+  .entry-item { border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:3px; animation:fadeIn 0.22s ease; }
+  .entry-row  { display:flex; align-items:center; gap:6px; }
+  .entry-lbl  { flex:1; font-size:0.88rem; font-weight:500; }
+  .entry-date { font-size:0.75rem; color:var(--muted); white-space:nowrap; }
+  .entry-val  { font-size:0.9rem; font-weight:800; white-space:nowrap; }
+  .entry-del  { border:none; background:none; font-size:0.85rem; color:var(--muted); cursor:pointer; padding:2px 6px; border-radius:6px; transition:background 0.15s; }
+  .entry-del:active { background:var(--red-pale); color:var(--red); }
+  .entry-badge { font-size:0.75rem; font-style:italic; font-weight:600; }
+
+  /* Warn box */
+  .warn-box { background:var(--orange-pale); border-radius:10px; padding:8px 12px; margin-bottom:10px; font-size:0.82rem; color:var(--orange-dark); font-weight:600; display:none; }
+
+  /* Obiettivo card */
+  .obiettivo-card { background:var(--purple-pale); border-radius:14px; padding:14px; margin-bottom:10px; }
+  .ob-title { font-size:0.8rem; font-weight:800; color:var(--purple); margin-bottom:8px; }
+  .ob-row   { display:flex; gap:8px; margin-bottom:8px; }
+  .ob-input { flex:1; border:1.5px solid var(--border); border-radius:10px; padding:8px 10px; font-size:0.85rem; background:white; color:var(--text); outline:none; }
+  .ob-input:focus { border-color:var(--purple); }
+  .ob-bar-wrap { background:white; border-radius:8px; height:12px; overflow:hidden; margin-bottom:6px; }
+  .ob-bar-fill { height:100%; border-radius:8px; transition:width 0.4s ease; }
+  .ob-info { font-size:0.78rem; color:var(--purple); font-weight:600; }
+  .ob-list { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+  .ob-item { background:white; border-radius:10px; padding:10px 12px; display:flex; align-items:center; gap:8px; }
+  .ob-item-name { flex:1; font-size:0.85rem; font-weight:700; color:var(--text); }
+  .ob-item-info { font-size:0.78rem; color:var(--muted); }
+  .ob-item-pct  { font-size:0.82rem; font-weight:800; color:var(--purple); }
+  .ob-item-del  { border:none; background:none; color:var(--muted); cursor:pointer; font-size:0.9rem; }
+
+  /* Modal */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:999; align-items:flex-end; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:white; border-radius:22px 22px 0 0; padding:22px 20px 36px; width:100%; max-width:480px; animation:slideUp 0.25s ease; }
+  .modal-title { font-size:1.1rem; font-weight:800; color:var(--purple); margin-bottom:16px; }
+  .modal-btn { width:100%; border:none; border-radius:14px; padding:14px; font-size:0.95rem; font-weight:700; cursor:pointer; margin-bottom:10px; transition:opacity 0.15s; }
+  .modal-btn:active { opacity:0.75; }
+  .modal-cancel { background:var(--border); color:var(--muted); }
+
+  /* Confirm */
+  .confirm-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center; }
+  .confirm-overlay.open { display:flex; }
+  .confirm-box { background:white; border-radius:18px; padding:24px 20px; width:88%; max-width:340px; text-align:center; animation:fadeIn 0.2s ease; }
+  .confirm-title { font-size:1rem; font-weight:800; margin-bottom:8px; }
+  .confirm-sub   { font-size:0.85rem; color:var(--muted); margin-bottom:18px; }
+  .confirm-btns  { display:flex; gap:10px; }
+  .confirm-btns button { flex:1; border:none; border-radius:12px; padding:13px; font-size:0.9rem; font-weight:700; cursor:pointer; }
+
+  /* Butto di Sangue glow */
+  #card-sangue { border:2px solid #FF1744 !important; animation:pulse-sangue 1.8s ease-in-out infinite; }
+  #card-sangue .card-title { color:#FF1744 !important; }
+  #card-sangue .card-total { text-shadow:0 0 12px rgba(255,23,68,0.6); }
+  @keyframes pulse-sangue {
+    0%,100% { box-shadow:0 0 14px rgba(255,23,68,0.40), 0 0 36px rgba(255,23,68,0.18); border-color:#FF1744; }
+    50%      { box-shadow:0 0 28px rgba(255,23,68,0.75), 0 0 60px rgba(255,23,68,0.35); border-color:#FF4569; }
+  }
+
+  @keyframes fadeIn  { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+  @keyframes shake   { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing">
+  <div class="landing-inner">
+    <div class="landing-title">Contatore di soldi<br>Pugliese</div>
+    <div class="landing-sub">Sperando che sta cosa sia utile</div>
+    <div class="landing-pills">
+      <span class="pill pill-g">Risparmio</span>
+      <span class="pill pill-r">Spese</span>
+      <span class="pill pill-o">Emergenze</span>
+      <span class="pill pill-c">Butto di Sangue</span>
+    </div>
+    <button class="btn-start" onclick="startApp()">Inizia</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-title">Contatore di soldi Pugliese</div>
+    <div class="hdr-date" id="hdr-date"></div>
+    <button class="hdr-btn btn-menu" onclick="openMenu()">&#8943;</button>
+    <button class="hdr-btn btn-exit" onclick="confirmExit()">Esci</button>
+  </div>
+
+  <div class="body">
+
+    <!-- SALDO -->
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+        <div class="card-title">Saldo</div>
+        <div id="vel-info" style="font-size:0.78rem;color:var(--orange);font-weight:700;">Butto di veleno: € 0,00</div>
+      </div>
+      <div class="card-total" id="saldo-val" style="color:var(--purple);">€ 0,00</div>
+      <div class="pct-row" id="pct-saldo"></div>
+      <div class="warn-box" id="warn-box"></div>
+      <div class="switch-row">
+        <button class="sw-btn active" id="saldo-sw-day" style="background:var(--purple);" onclick="saldoSwitch('day')">Oggi</button>
+        <button class="sw-btn inactive" id="saldo-sw-month" onclick="saldoSwitch('month')">Mese</button>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-saldo" height="200"></canvas></div>
+    </div>
+
+    <!-- OBIETTIVI -->
+    <div class="card">
+      <div class="card-title">Obiettivi di spesa</div>
+      <div class="card-sub" style="color:var(--purple);">Monitora risparmi dedicati a qualcosa</div>
+      <div class="obiettivo-card">
+        <div class="ob-title">Aggiungi obiettivo</div>
+        <div class="ob-row">
+          <input class="ob-input" id="ob-name" type="text" placeholder="Nome (es. Vacanza)">
+          <input class="ob-input" id="ob-price" type="number" placeholder="€ prezzo" min="0" step="0.01" style="max-width:110px;">
+        </div>
+        <button class="btn-add" style="background:var(--purple);width:100%;border-radius:12px;font-size:0.95rem;padding:10px;" onclick="addObiettivo()">+ Aggiungi obiettivo</button>
+      </div>
+      <div class="ob-list" id="ob-list"></div>
+    </div>
+
+    <!-- RISPARMIO -->
+    <div class="card">
+      <div class="card-title">Risparmio</div>
+      <div class="card-total" id="total-risp" style="color:var(--green);">€ 0,00</div>
+      <div class="pct-row" id="pct-risp"></div>
+      <div class="switch-row">
+        <button class="sw-btn active" id="risp-sw-day" style="background:var(--green);" onclick="sectionSwitch('risp','day')">Oggi</button>
+        <button class="sw-btn inactive" id="risp-sw-month" onclick="sectionSwitch('risp','month')">Mese</button>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-risp" height="200"></canvas></div>
+      <div class="input-row">
+        <input class="inp-label" id="risp-lbl" type="text" placeholder="Descrizione...">
+        <input class="inp-val"   id="risp-val" type="number" placeholder="0" min="0" step="0.01">
+        <button class="btn-add" style="background:var(--green);" onclick="addEntry('risp')">+</button>
+      </div>
+      <div class="entry-list" id="list-risp"></div>
+    </div>
+
+    <!-- SPESA -->
+    <div class="card">
+      <div class="card-title">Spesa</div>
+      <div class="card-total" id="total-spesa" style="color:var(--red);">€ 0,00</div>
+      <div class="pct-row" id="pct-spesa"></div>
+      <div class="switch-row">
+        <button class="sw-btn active" id="spesa-sw-day" style="background:var(--red);" onclick="sectionSwitch('spesa','day')">Oggi</button>
+        <button class="sw-btn inactive" id="spesa-sw-month" onclick="sectionSwitch('spesa','month')">Mese</button>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-spesa" height="200"></canvas></div>
+      <div class="input-row">
+        <input class="inp-label" id="spesa-lbl" type="text" placeholder="Descrizione...">
+        <input class="inp-val"   id="spesa-val" type="number" placeholder="0" min="0" step="0.01">
+        <button class="btn-add" style="background:var(--red);" onclick="addEntry('spesa')">+</button>
+      </div>
+      <div class="entry-list" id="list-spesa"></div>
+    </div>
+
+    <!-- BUTTO DI VELENO -->
+    <div class="card">
+      <div class="card-title">Butto di veleno</div>
+      <div class="card-sub" style="color:var(--orange);">Risparmio emergenze</div>
+      <div class="card-total" id="total-veleno" style="color:var(--orange);">€ 0,00</div>
+      <div class="pct-row" id="pct-veleno"></div>
+      <div class="switch-row">
+        <button class="sw-btn active" id="veleno-sw-day" style="background:var(--orange);" onclick="sectionSwitch('veleno','day')">Oggi</button>
+        <button class="sw-btn inactive" id="veleno-sw-month" onclick="sectionSwitch('veleno','month')">Mese</button>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-veleno" height="200"></canvas></div>
+      <div class="input-row">
+        <input class="inp-label" id="veleno-lbl" type="text" placeholder="Descrizione...">
+        <input class="inp-val"   id="veleno-val" type="number" placeholder="0" min="0" step="0.01">
+        <button class="btn-add" style="background:var(--orange);" onclick="addEntry('veleno')">+</button>
+      </div>
+      <div class="entry-list" id="list-veleno"></div>
+    </div>
+
+    <!-- BUTTO DI SANGUE -->
+    <div class="card" id="card-sangue" style="display:none;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <div class="card-title">Butto di Sangue</div>
+        <span style="background:#FF1744;color:white;font-size:0.7rem;font-weight:800;padding:3px 10px;border-radius:20px;box-shadow:0 0 8px rgba(255,23,68,0.5);">DEFICIT</span>
+      </div>
+      <div class="card-sub" style="color:#FF4569;font-weight:700;margin-bottom:8px;">Risparmio e Butto di veleno non coprono la spesa</div>
+      <div class="card-total" id="total-sangue" style="color:#FF1744;text-shadow:0 0 14px rgba(255,23,68,0.55);">€ 0,00</div>
+      <div style="font-size:0.8rem;color:#FF4569;margin-bottom:10px;font-style:italic;font-weight:600;" id="sangue-detail"></div>
+      <div class="switch-row">
+        <button class="sw-btn active" id="sangue-sw-day" style="background:#FF1744;" onclick="sangueSwitch('day')">Oggi</button>
+        <button class="sw-btn inactive" id="sangue-sw-month" onclick="sangueSwitch('month')">Mese</button>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-sangue" height="200"></canvas></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MENU -->
+<div class="modal-overlay" id="menu-modal" onclick="closeMenu(event)">
+  <div class="modal">
+    <div class="modal-title">&#8943; Menu</div>
+    <button class="modal-btn" style="background:var(--purple);color:white;" onclick="openObiettivi()">Gestisci obiettivi</button>
+    <button class="modal-btn" style="background:var(--red);color:white;" onclick="askReset()">Azzera tutto</button>
+    <button class="modal-btn" style="background:var(--purple-dark);color:white;" onclick="confirmExit()">Esci dall'app</button>
+    <button class="modal-btn modal-cancel" onclick="closeMenuDirect()">Chiudi</button>
+  </div>
+</div>
+
+<!-- CONFIRM RESET -->
+<div class="confirm-overlay" id="confirm-reset">
+  <div class="confirm-box">
+    <div class="confirm-title">Azzerare tutto?</div>
+    <div class="confirm-sub">Tutti i dati verranno eliminati.</div>
+    <div class="confirm-btns">
+      <button style="background:var(--border);color:var(--muted);" onclick="document.getElementById('confirm-reset').classList.remove('open')">Annulla</button>
+      <button style="background:var(--red);color:white;" onclick="doReset()">Si, azzera</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM EXIT -->
+<div class="confirm-overlay" id="confirm-exit">
+  <div class="confirm-box">
+    <div class="confirm-title">Uscire?</div>
+    <div class="confirm-sub">Chiudi la scheda del browser per uscire.</div>
+    <div class="confirm-btns">
+      <button style="background:var(--border);color:var(--muted);" onclick="document.getElementById('confirm-exit').classList.remove('open')">Annulla</button>
+      <button style="background:var(--purple);color:white;" onclick="window.close()">Chiudi app</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Costanti ─────────────────────────────────────────────────
+const MAX = 10000;
+const BG_COLOR = '#F6F5FA';
+
+const COLORS = {
+  risp:   ['#2ECC8C','#14A870','#59DBA8','#0E7A54','#7EEDC0','#26B87C'],
+  spesa:  ['#E8476A','#B81E3D','#F07595','#8C1230','#F5A0B8','#CF3357'],
+  veleno: ['#FA9410','#C46A00','#FBB545','#924E00','#FDD088','#D87B10'],
+  saldo:  ['#6B3FA0','#421F6D','#9466CC','#2E1050','#B899E0','#583088'],
+  sangue: ['#FF1744','#FF4569','#D50000','#FF6B8A','#FF0026','#FF80AB'],
+};
+
+// ── Stato ────────────────────────────────────────────────────
+let state = { risp: [], spesa: [], veleno: [], sangue: [] };
+let obiettivi = [];   // [{id, name, price}]
+let modes = { risp:'day', spesa:'day', veleno:'day', saldo:'day', sangue:'day' };
+let nextId = 1;
+let nextObId = 1;
+
+// ── LocalStorage ─────────────────────────────────────────────
+function saveData() {
+  try {
+    localStorage.setItem('cpugliese_state',     JSON.stringify(state));
+    localStorage.setItem('cpugliese_obiettivi', JSON.stringify(obiettivi));
+    localStorage.setItem('cpugliese_nextId',    String(nextId));
+    localStorage.setItem('cpugliese_nextObId',  String(nextObId));
+  } catch(e) {}
+}
+function loadData() {
+  try {
+    const s = localStorage.getItem('cpugliese_state');
+    if (s) state = JSON.parse(s);
+    const o = localStorage.getItem('cpugliese_obiettivi');
+    if (o) obiettivi = JSON.parse(o);
+    const n = localStorage.getItem('cpugliese_nextId');
+    if (n) nextId = parseInt(n);
+    const no = localStorage.getItem('cpugliese_nextObId');
+    if (no) nextObId = parseInt(no);
+  } catch(e) {}
+}
+
+// ── Utils ────────────────────────────────────────────────────
+function fmt(v) {
+  const abs = Math.abs(v);
+  const s = abs.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (v < 0 ? '-€ ' : '€ ') + s;
+}
+function today() {
+  const d = new Date();
+  return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0');
+}
+function thisMonth() {
+  const d = new Date();
+  return String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear();
+}
+function dateLabel() {
+  return new Date().toLocaleDateString('it-IT', {day:'2-digit',month:'short',year:'numeric'});
+}
+
+// ── Percentuale incremento ────────────────────────────────────
+// Confronta il periodo attuale (oggi/questo mese) col precedente
+function calcPct(entries) {
+  const tod = today();
+  const mon = thisMonth();
+
+  // Periodo attuale = oggi
+  const todayTotal = entries.filter(e => e.date === tod).reduce((s,e) => s+e.val, 0);
+  // Ieri
+  const yest = new Date(); yest.setDate(yest.getDate()-1);
+  const yesterdayKey = String(yest.getDate()).padStart(2,'0') + '/' + String(yest.getMonth()+1).padStart(2,'0');
+  const yesterdayTotal = entries.filter(e => e.date === yesterdayKey).reduce((s,e) => s+e.val, 0);
+
+  // Mese attuale vs mese precedente
+  const prevDate = new Date(); prevDate.setMonth(prevDate.getMonth()-1);
+  const prevMon = String(prevDate.getMonth()+1).padStart(2,'0') + '/' + prevDate.getFullYear();
+  const thisMonTotal = entries.filter(e => e.month === mon).reduce((s,e) => s+e.val, 0);
+  const prevMonTotal = entries.filter(e => e.month === prevMon).reduce((s,e) => s+e.val, 0);
+
+  const dayPct = yesterdayTotal === 0
+    ? (todayTotal > 0 ? 100 : 0)
+    : Math.round((todayTotal - yesterdayTotal) / yesterdayTotal * 100);
+
+  const monPct = prevMonTotal === 0
+    ? (thisMonTotal > 0 ? 100 : 0)
+    : Math.round((thisMonTotal - prevMonTotal) / prevMonTotal * 100);
+
+  return { dayPct, monPct, todayTotal, yesterdayTotal, thisMonTotal, prevMonTotal };
+}
+
+function renderPct(kind, entries) {
+  const el = document.getElementById('pct-' + kind);
+  if (!el) return;
+  const { dayPct, monPct } = calcPct(entries);
+
+  const arrow = v => v > 0 ? '▲' : v < 0 ? '▼' : '—';
+  const cls   = v => v > 0 ? 'pct-up' : v < 0 ? 'pct-down' : 'pct-neu';
+  // Per spesa: su=male(rosso), giu=bene(verde) — invertiamo la logica visiva
+  const clsSpesa = v => v > 0 ? 'pct-down' : v < 0 ? 'pct-up' : 'pct-neu';
+  const useSpesa = kind === 'spesa';
+
+  el.innerHTML = `
+    <span class="pct-badge ${useSpesa ? clsSpesa(dayPct) : cls(dayPct)}">
+      ${arrow(dayPct)} Oggi ${dayPct > 0 ? '+' : ''}${dayPct}%
+    </span>
+    <span class="pct-badge ${useSpesa ? clsSpesa(monPct) : cls(monPct)}">
+      ${arrow(monPct)} Mese ${monPct > 0 ? '+' : ''}${monPct}%
+    </span>`;
+}
+
+function renderPctSaldo() {
+  const el = document.getElementById('pct-saldo');
+  if (!el) return;
+  // Saldo = risp - spesa
+  const saldoEntries = [];
+  // Costruiamo serie di saldo per giorno
+  const dayMap = {};
+  state.risp.forEach(e  => { dayMap[e.date] = (dayMap[e.date]||0) + e.val; });
+  state.spesa.forEach(e => { dayMap[e.date] = (dayMap[e.date]||0) - e.val; });
+
+  const tod  = today();
+  const yest = new Date(); yest.setDate(yest.getDate()-1);
+  const yKey = String(yest.getDate()).padStart(2,'0') + '/' + String(yest.getMonth()+1).padStart(2,'0');
+
+  const todV  = dayMap[tod]  || 0;
+  const yestV = dayMap[yKey] || 0;
+  const dayPct = yestV === 0 ? (todV !== 0 ? 100 : 0) : Math.round((todV - yestV) / Math.abs(yestV) * 100);
+
+  const mon = thisMonth();
+  const prevDate = new Date(); prevDate.setMonth(prevDate.getMonth()-1);
+  const prevMon = String(prevDate.getMonth()+1).padStart(2,'0') + '/' + prevDate.getFullYear();
+  const monMap = {};
+  state.risp.forEach(e  => { monMap[e.month] = (monMap[e.month]||0) + e.val; });
+  state.spesa.forEach(e => { monMap[e.month] = (monMap[e.month]||0) - e.val; });
+  const thisV = monMap[mon]     || 0;
+  const prevV = monMap[prevMon] || 0;
+  const monPct = prevV === 0 ? (thisV !== 0 ? 100 : 0) : Math.round((thisV - prevV) / Math.abs(prevV) * 100);
+
+  const arrow = v => v > 0 ? '▲' : v < 0 ? '▼' : '—';
+  const cls   = v => v > 0 ? 'pct-up' : v < 0 ? 'pct-down' : 'pct-neu';
+  el.innerHTML = `
+    <span class="pct-badge ${cls(dayPct)}">${arrow(dayPct)} Oggi ${dayPct>0?'+':''}${dayPct}%</span>
+    <span class="pct-badge ${cls(monPct)}">${arrow(monPct)} Mese ${monPct>0?'+':''}${monPct}%</span>`;
+}
+
+// ── Obiettivi ────────────────────────────────────────────────
+function addObiettivo() {
+  const nameEl  = document.getElementById('ob-name');
+  const priceEl = document.getElementById('ob-price');
+  const name  = nameEl.value.trim();
+  const price = parseFloat(priceEl.value);
+  if (!name || !price || price <= 0) {
+    nameEl.classList.add('shake');
+    setTimeout(() => nameEl.classList.remove('shake'), 400);
+    return;
+  }
+  obiettivi.push({ id: nextObId++, name, price });
+  nameEl.value  = '';
+  priceEl.value = '';
+  renderObiettivi();
+  saveData();
+}
+
+function delObiettivo(id) {
+  obiettivi = obiettivi.filter(o => o.id !== id);
+  renderObiettivi();
+  saveData();
+}
+
+function renderObiettivi() {
+  const list = document.getElementById('ob-list');
+  list.innerHTML = '';
+  const rispTotal = state.risp.reduce((s,e) => s+e.val, 0);
+  obiettivi.forEach(ob => {
+    const pct = Math.min(100, Math.round((rispTotal / ob.price) * 100));
+    const fill = pct >= 100 ? '#2ECC8C' : pct >= 60 ? '#FA9410' : '#6B3FA0';
+    const div = document.createElement('div');
+    div.className = 'ob-item';
+    div.innerHTML = `
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="ob-item-name">${ob.name}</span>
+          <span class="ob-item-pct">${pct}%</span>
+        </div>
+        <div class="ob-bar-wrap">
+          <div class="ob-bar-fill" style="width:${pct}%;background:${fill};"></div>
+        </div>
+        <div class="ob-item-info">${fmt(rispTotal)} / ${fmt(ob.price)} — ${pct>=100 ? '✅ Raggiunto!' : 'Mancano ' + fmt(ob.price - rispTotal)}</div>
+      </div>
+      <button class="ob-item-del" onclick="delObiettivo(${ob.id})">✕</button>`;
+    list.appendChild(div);
+  });
+}
+
+function openObiettivi() {
+  closeMenuDirect();
+  document.getElementById('ob-list').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ── Entries ──────────────────────────────────────────────────
+function addEntry(kind) {
+  const lblEl = document.getElementById(kind + '-lbl');
+  const valEl = document.getElementById(kind + '-val');
+  const label = lblEl.value.trim() || 'Voce';
+  const val   = parseFloat(valEl.value.replace(',', '.'));
+  if (!val || val <= 0) {
+    valEl.classList.add('shake');
+    setTimeout(() => valEl.classList.remove('shake'), 400);
+    return;
+  }
+  state[kind].push({ id: nextId++, label, val, date: today(), month: thisMonth() });
+  lblEl.value = '';
+  valEl.value = '';
+  renderSection(kind);
+  renderSaldo();
+  saveData();
+}
+
+function delEntry(kind, id) {
+  state[kind] = state[kind].filter(e => e.id !== id);
+  renderSection(kind);
+  renderSaldo();
+  saveData();
+}
+
+// ── Badges ───────────────────────────────────────────────────
+function rispBadge(v) {
+  if (v >= 500) return { text: "Dovresti stare bene per un po', sperando...", color:'var(--green-dark)' };
+  if (v >= 100) return { text: "Sperando che non finiscano subito...", color:'var(--green-dark)' };
+  return null;
+}
+function spesaBadge(v) {
+  if (v >= 500) return { text: "Spesa enorme", color:'var(--red-dark)' };
+  if (v >= 100) return { text: "Spesa grande", color:'var(--yellow-dark)' };
+  return null;
+}
+
+// ── Render section ───────────────────────────────────────────
+function renderSection(kind) {
+  const entries = state[kind];
+  const total   = entries.reduce((s,e) => s+e.val, 0);
+  document.getElementById('total-' + kind).textContent = fmt(total);
+
+  renderPct(kind, entries);
+  if (kind === 'risp') renderObiettivi();
+
+  const list = document.getElementById('list-' + kind);
+  list.innerHTML = '';
+  const badgeFn = kind==='risp' ? rispBadge : kind==='spesa' ? spesaBadge : null;
+  const accentColor = kind==='risp' ? 'var(--green)' : kind==='spesa' ? 'var(--red)' : kind==='veleno' ? 'var(--orange)' : 'var(--crimson)';
+  const bgColor     = kind==='risp' ? 'var(--green-pale)' : kind==='spesa' ? 'var(--red-pale)' : kind==='veleno' ? 'var(--orange-pale)' : 'var(--crimson-pale)';
+
+  [...entries].reverse().forEach(e => {
+    const badge = badgeFn ? badgeFn(e.val) : null;
+    const div = document.createElement('div');
+    div.className = 'entry-item';
+    div.style.background = badge
+      ? (kind==='spesa' && e.val>=500 ? 'var(--red-pale)' : 'var(--yellow-pale)')
+      : bgColor;
+    const row = document.createElement('div');
+    row.className = 'entry-row';
+    row.innerHTML = `
+      <span class="entry-lbl">${e.label}</span>
+      <span class="entry-date">${e.date}</span>
+      <span class="entry-val" style="color:${accentColor}">${fmt(e.val)}</span>
+      <button class="entry-del" onclick="delEntry('${kind}',${e.id})">✕</button>`;
+    div.appendChild(row);
+    if (badge) {
+      const b = document.createElement('div');
+      b.className = 'entry-badge';
+      b.style.color = badge.color;
+      b.textContent = badge.text;
+      div.appendChild(b);
+    }
+    list.appendChild(div);
+  });
+
+  drawChart(kind, modes[kind]);
+}
+
+function renderSaldo() {
+  const rt = state.risp.reduce((s,e)  => s+e.val, 0);
+  const st = state.spesa.reduce((s,e) => s+e.val, 0);
+  const vt = state.veleno.reduce((s,e)=> s+e.val, 0);
+  const base = rt - st;
+
+  let saldoFin, warnText = '', deficitRimasto = 0;
+  if (base < 0) {
+    const deficit = Math.abs(base);
+    const coperto = Math.min(deficit, vt);
+    deficitRimasto = deficit - coperto;
+    saldoFin = -deficitRimasto;
+    if (coperto >= deficit) {
+      warnText = 'Il Butto di veleno copre la spesa. Rimangono ' + fmt(vt-coperto) + '.';
+    } else if (coperto > 0) {
+      warnText = 'Stai usando ' + fmt(coperto) + ' dal Butto di veleno. Deficit residuo: ' + fmt(deficitRimasto) + '.';
+    } else {
+      warnText = 'Butto di veleno esaurito! Deficit totale: ' + fmt(deficit) + '.';
+    }
+  } else {
+    saldoFin = base;
+  }
+
+  const saldoEl = document.getElementById('saldo-val');
+  saldoEl.textContent = fmt(saldoFin);
+  saldoEl.style.color = saldoFin >= 0 ? 'var(--green)' : '#FF1744';
+  document.getElementById('vel-info').textContent = 'Butto di veleno: ' + fmt(vt);
+
+  const warnEl = document.getElementById('warn-box');
+  if (warnText) { warnEl.textContent = warnText; warnEl.style.display = 'block'; }
+  else          { warnEl.style.display = 'none'; }
+
+  renderPctSaldo();
+
+  // Butto di Sangue
+  const sangueCard = document.getElementById('card-sangue');
+  if (deficitRimasto > 0) {
+    sangueCard.style.display = 'block';
+    document.getElementById('total-sangue').textContent = fmt(deficitRimasto);
+    document.getElementById('sangue-detail').textContent =
+      'Risparmio: ' + fmt(rt) + ' | Veleno: ' + fmt(vt) + ' | Spesa: ' + fmt(st) + ' → Mancano ' + fmt(deficitRimasto);
+    const d = today(), m = thisMonth();
+    state.sangue = state.sangue.filter(e => e.date !== d);
+    state.sangue.push({ id:-1, label:'Deficit', val:deficitRimasto, date:d, month:m });
+    drawChart('sangue', modes.sangue);
+  } else {
+    sangueCard.style.display = 'none';
+    state.sangue = [];
+  }
+
+  drawSaldoChart(modes.saldo);
+}
+
+function renderAll() {
+  renderSection('risp');
+  renderSection('spesa');
+  renderSection('veleno');
+  renderSaldo();
+}
+
+// ── Mode switches ────────────────────────────────────────────
+function sectionSwitch(kind, mode) {
+  modes[kind] = mode;
+  const accent = kind==='risp' ? 'var(--green)' : kind==='spesa' ? 'var(--red)' : 'var(--orange)';
+  ['day','month'].forEach(m => {
+    const btn = document.getElementById(kind+'-sw-'+m);
+    if (m===mode) { btn.classList.add('active'); btn.classList.remove('inactive'); btn.style.background=accent; btn.style.color='white'; }
+    else          { btn.classList.remove('active'); btn.classList.add('inactive'); btn.style.background=''; btn.style.color=''; }
+  });
+  drawChart(kind, mode);
+}
+function saldoSwitch(mode) {
+  modes.saldo = mode;
+  ['day','month'].forEach(m => {
+    const btn = document.getElementById('saldo-sw-'+m);
+    if (m===mode) { btn.classList.add('active'); btn.classList.remove('inactive'); btn.style.background='var(--purple)'; btn.style.color='white'; }
+    else          { btn.classList.remove('active'); btn.classList.add('inactive'); btn.style.background=''; btn.style.color=''; }
+  });
+  drawSaldoChart(mode);
+}
+function sangueSwitch(mode) {
+  modes.sangue = mode;
+  ['day','month'].forEach(m => {
+    const btn = document.getElementById('sangue-sw-'+m);
+    if (m===mode) { btn.classList.add('active'); btn.classList.remove('inactive'); btn.style.background='#FF1744'; btn.style.color='white'; }
+    else          { btn.classList.remove('active'); btn.classList.add('inactive'); btn.style.background=''; btn.style.color=''; }
+  });
+  drawChart('sangue', mode);
+}
+
+// ── Canvas chart ─────────────────────────────────────────────
+const BAR_W = 56, GAP = 16, PAD_L = 58, PAD_B = 48, PAD_T = 14, PAD_R = 12, H_CHART = 200;
+
+function aggregate(kind, mode) {
+  const map = {};
+  state[kind].forEach(e => {
+    const key = mode==='day' ? e.date : e.month;
+    map[key] = (map[key]||0) + e.val;
+  });
+  return Object.entries(map).sort((a,b) => a[0].localeCompare(b[0]));
+}
+
+function drawChart(kind, mode) {
+  const canvas = document.getElementById('chart-'+kind);
+  if (!canvas) return;
+  drawBars(canvas, aggregate(kind, mode), COLORS[kind]||COLORS.saldo);
+}
+
+function drawSaldoChart(mode) {
+  const mapR={}, mapS={};
+  state.risp.forEach(e  => { const k=mode==='day'?e.date:e.month; mapR[k]=(mapR[k]||0)+e.val; });
+  state.spesa.forEach(e => { const k=mode==='day'?e.date:e.month; mapS[k]=(mapS[k]||0)+e.val; });
+  const allKeys = [...new Set([...Object.keys(mapR),...Object.keys(mapS)])].sort();
+  const data = allKeys.map(k => [k, Math.abs((mapR[k]||0)-(mapS[k]||0))]);
+  drawBars(document.getElementById('chart-saldo'), data, COLORS.saldo);
+}
+
+function drawBars(canvas, data, colors) {
+  const n = Math.max(data.length, 1);
+  const cWidth = PAD_L + GAP + n*(BAR_W+GAP) + PAD_R;
+  canvas.width  = Math.max(cWidth, canvas.parentElement.clientWidth);
+  canvas.height = H_CHART;
+
+  const ctx = canvas.getContext('2d');
+  const cH  = H_CHART - PAD_B - PAD_T;
+  const ox  = PAD_L;
+  const oy  = PAD_T + cH;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Sfondo uguale al background della pagina
+  ctx.fillStyle = BG_COLOR;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Griglia Y — ogni 100 tacca sottile, ogni 500 media, ogni 1000 forte + etichetta
+  for (let v = 0; v <= MAX; v += 100) {
+    const gy = oy - (v/MAX)*cH;
+    if (v % 1000 === 0) {
+      ctx.strokeStyle = 'rgba(107,63,160,0.22)';
+      ctx.lineWidth   = 1.1;
+      // Etichetta ogni 1000
+      ctx.fillStyle  = '#8888A8';
+      ctx.font       = 'bold 9px system-ui';
+      ctx.textAlign  = 'right';
+      ctx.fillText(v >= 1000 ? (v/1000)+'k' : '0', ox-6, gy+3);
+    } else if (v % 500 === 0) {
+      ctx.strokeStyle = 'rgba(107,63,160,0.12)';
+      ctx.lineWidth   = 0.8;
+    } else {
+      ctx.strokeStyle = 'rgba(107,63,160,0.06)';
+      ctx.lineWidth   = 0.4;
+    }
+    ctx.beginPath();
+    ctx.moveTo(ox, gy);
+    ctx.lineTo(canvas.width - PAD_R, gy);
+    ctx.stroke();
+  }
+
+  // Assi principali più definiti
+  ctx.strokeStyle = 'rgba(107,63,160,0.35)';
+  ctx.lineWidth   = 1.5;
+  ctx.beginPath(); ctx.moveTo(ox, PAD_T-4); ctx.lineTo(ox, oy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(canvas.width-PAD_R, oy); ctx.stroke();
+
+  if (data.length === 0) return;
+
+  data.forEach(([lbl, val], i) => {
+    const capped = Math.min(val, MAX);
+    const bh     = Math.max((capped/MAX)*cH, 4);
+    const bx     = ox + GAP + i*(BAR_W+GAP);
+    const by     = oy - bh;
+    const col    = colors[i % colors.length];
+
+    // Ombra
+    ctx.fillStyle = 'rgba(0,0,0,0.10)';
+    roundRect(ctx, bx+3, by+4, BAR_W, bh, [8,8,0,0]); ctx.fill();
+
+    // Barra principale
+    ctx.fillStyle = col;
+    roundRect(ctx, bx, by, BAR_W, bh, [8,8,0,0]); ctx.fill();
+
+    // Bordo barra per definizione
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+    ctx.lineWidth = 1;
+    roundRect(ctx, bx, by, BAR_W, bh, [8,8,0,0]); ctx.stroke();
+
+    // Lucido
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    roundRect(ctx, bx+5, by+4, BAR_W-10, 9, [4]); ctx.fill();
+
+    // Valore sopra
+    ctx.fillStyle  = '#1A1A2E';
+    ctx.font       = 'bold 8px system-ui';
+    ctx.textAlign  = 'center';
+    const sv = val >= 1000 ? (val/1000).toFixed(1)+'k' : val.toFixed(0);
+    ctx.fillText(sv, bx+BAR_W/2, by-5);
+
+    // Data sotto
+    ctx.fillStyle = '#8888A8';
+    ctx.font      = '9px system-ui';
+    ctx.fillText(lbl, bx+BAR_W/2, oy+14);
+
+    // Badge barra
+    const badge = getBadgeForBar(val, colors);
+    if (badge) {
+      ctx.fillStyle = badge.color;
+      ctx.font      = 'bold italic 7px system-ui';
+      ctx.fillText(badge.short, bx+BAR_W/2, by-15);
+    }
+  });
+}
+
+function getBadgeForBar(val, colors) {
+  if (colors === COLORS.spesa) {
+    if (val >= 500) return { short:'ENORME', color:'#AD1E3D' };
+    if (val >= 100) return { short:'GRANDE', color:'#7A5A00' };
+  } else if (colors === COLORS.risp) {
+    if (val >= 500) return { short:'OTTIMO!', color:'#14684A' };
+    if (val >= 100) return { short:'BENE!',   color:'#14684A' };
+  }
+  return null;
+}
+
+function roundRect(ctx, x, y, w, h, radii) {
+  const r  = Array.isArray(radii) ? radii : [radii];
+  const tl = r[0]||0, tr = r[1]||r[0]||0, br = r[2]||r[0]||0, bl = r[3]||r[0]||0;
+  ctx.beginPath();
+  ctx.moveTo(x+tl, y);
+  ctx.lineTo(x+w-tr, y); ctx.quadraticCurveTo(x+w, y, x+w, y+tr);
+  ctx.lineTo(x+w, y+h-br); ctx.quadraticCurveTo(x+w, y+h, x+w-br, y+h);
+  ctx.lineTo(x+bl, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-bl);
+  ctx.lineTo(x, y+tl); ctx.quadraticCurveTo(x, y, x+tl, y);
+  ctx.closePath();
+}
+
+// ── Menu / Dialogs ───────────────────────────────────────────
+function openMenu()        { document.getElementById('menu-modal').classList.add('open'); }
+function closeMenu(e)      { if (e.target===document.getElementById('menu-modal')) closeMenuDirect(); }
+function closeMenuDirect() { document.getElementById('menu-modal').classList.remove('open'); }
+function askReset()        { closeMenuDirect(); document.getElementById('confirm-reset').classList.add('open'); }
+function doReset() {
+  state = { risp:[], spesa:[], veleno:[], sangue:[] };
+  obiettivi = []; nextId = 1; nextObId = 1;
+  document.getElementById('card-sangue').style.display = 'none';
+  document.getElementById('confirm-reset').classList.remove('open');
+  saveData();
+  renderAll();
+  renderObiettivi();
+}
+function confirmExit() { closeMenuDirect(); document.getElementById('confirm-exit').classList.add('open'); }
+
+// ── Start ────────────────────────────────────────────────────
+function startApp() {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('app').style.display     = 'block';
+  document.getElementById('hdr-date').textContent  = dateLabel();
+  loadData();
+  renderAll();
+  renderObiettivi();
+}
+
+window.addEventListener('resize', () => {
+  if (document.getElementById('app').style.display !== 'none') renderAll();
+});
+</script>
+</body>
+</html>
